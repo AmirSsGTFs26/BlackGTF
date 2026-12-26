@@ -7,6 +7,7 @@ import random
 import secrets
 import string
 import time
+import traceback
 from difflib import SequenceMatcher
 
 from kivy.app import App
@@ -20,6 +21,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import ScreenManager, Screen, FadeTransition
 from kivy.utils import get_color_from_hex
+from kivy.logger import Logger
 
 try:
     import arabic_reshaper
@@ -64,7 +66,7 @@ def safe_calc(expression):
 class BlackGTFApp(App):
     title = "Black GTF"
 
-    def build(self):
+    def _build_ui(self):
         Window.clearcolor = color(BG)
         self.data_dir = self.user_data_dir
         self.memory_path = os.path.join(self.data_dir, "black_gtf_memory.json")
@@ -81,6 +83,31 @@ class BlackGTFApp(App):
         self.manager.add_widget(self.make_settings())
         self.manager.add_widget(self.make_chat())
         return self.manager
+
+    def build(self):
+        """Build the UI safely and expose startup errors instead of silently exiting."""
+        try:
+            Logger.info("BlackGTF: beginning UI startup")
+            root = self._build_ui()
+            Logger.info("BlackGTF: UI startup completed")
+            return root
+        except Exception as exc:
+            details = traceback.format_exc()
+            Logger.exception("BlackGTF: startup failed")
+            try:
+                error_path = os.path.join(os.path.expanduser("~"), "blackgtf-startup-error.txt")
+                with open(error_path, "w", encoding="utf-8") as report:
+                    report.write(details)
+            except Exception:
+                Logger.exception("BlackGTF: could not save startup report")
+            fallback = BoxLayout(orientation="vertical", padding=dp(18), spacing=dp(12))
+            fallback.add_widget(Label(
+                text="Black GTF نتوانست اجرا شود",
+                color=color(ACCENT), font_size=sp(21), size_hint_y=None, height=dp(60)))
+            fallback.add_widget(Label(
+                text="خطا ثبت شد. لطفاً از گزارش خطا عکس بگیر یا آن را ارسال کن.\\n\\n" + str(exc),
+                color=color(FG), font_size=sp(13), halign="left", valign="middle"))
+            return fallback
 
     def default_memory(self):
         return {
@@ -418,4 +445,14 @@ def sp(value):
     return scale(value)
 
 if __name__ == "__main__":
-    BlackGTFApp().run()
+    try:
+        BlackGTFApp().run()
+    except Exception:
+        details = traceback.format_exc()
+        try:
+            error_path = os.path.join(os.path.expanduser("~"), "blackgtf-startup-error.txt")
+            with open(error_path, "w", encoding="utf-8") as report:
+                report.write(details)
+        except Exception:
+            pass
+        Logger.exception("BlackGTF: fatal application error")
