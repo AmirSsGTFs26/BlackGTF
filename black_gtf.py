@@ -9,6 +9,8 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 
+from mini_apps import detect_app, open_app, open_hub
+
 try:
     import psutil
     PSUTIL_AVAILABLE = True
@@ -377,6 +379,24 @@ class BlackGTFApp:
     def create_menu(self):
         menubar = tk.Menu(self.root, bg="#1e1e1e", fg="white", activebackground="#333")
 
+        apps_menu = tk.Menu(menubar, tearoff=0, bg="#1e1e1e", fg="white")
+        apps_menu.add_command(label="مرکز بازی‌ها و ابزارها", command=lambda: open_hub(self.root))
+        apps_menu.add_command(label="ساخت بازی با توضیح متنی", command=lambda: open_app(self.root, "builder"))
+        apps_menu.add_separator()
+        apps_menu.add_command(label="سنگ، کاغذ، قیچی", command=lambda: open_app(self.root, "rps"))
+        apps_menu.add_command(label="حدس عدد", command=lambda: open_app(self.root, "guess"))
+        apps_menu.add_command(label="تاس چهار نفره", command=lambda: open_app(self.root, "dice"))
+        apps_menu.add_command(label="حافظه", command=lambda: open_app(self.root, "memory"))
+        apps_menu.add_command(label="جفت‌پیدا کن", command=lambda: open_app(self.root, "pairs"))
+        apps_menu.add_separator()
+        apps_menu.add_command(label="ماشین حساب", command=lambda: open_app(self.root, "calculator"))
+        apps_menu.add_command(label="فهرست کارها", command=lambda: open_app(self.root, "todo"))
+        apps_menu.add_command(label="تولید رمز", command=lambda: open_app(self.root, "password"))
+        apps_menu.add_command(label="تبدیل واحد", command=lambda: open_app(self.root, "converter"))
+        apps_menu.add_command(label="کرونومتر", command=lambda: open_app(self.root, "stopwatch"))
+        apps_menu.add_command(label="دفترچه یادداشت", command=lambda: open_app(self.root, "notes"))
+        menubar.add_cascade(label="بازی‌ها و ابزارها", menu=apps_menu)
+
         memory_menu = tk.Menu(menubar, tearoff=0, bg="#1e1e1e", fg="white")
         memory_menu.add_command(label="نمایش دانش", command=self.show_memory)
         memory_menu.add_command(label="جستجو در حافظه", command=self.search_memory)
@@ -636,6 +656,22 @@ class BlackGTFApp:
                 save_memory(self.memory)
             except Exception:
                 self.add_message("فرمت اشتباهه.", "system")
+            return
+
+        app_key = detect_app(user_text)
+        if app_key:
+            open_app(self.root, app_key)
+            app_titles = {
+                "hub": "مرکز بازی‌ها و ابزارها", "rps": "سنگ، کاغذ، قیچی",
+                "guess": "حدس عدد", "dice": "تاس چهار نفره", "memory": "بازی حافظه",
+                "pairs": "جفت‌پیدا کن", "calculator": "ماشین حساب", "todo": "فهرست کارها",
+                "password": "تولید رمز عبور", "converter": "تبدیل واحد",
+                "stopwatch": "کرونومتر", "notes": "دفترچه یادداشت"
+            }
+            confirmation = f"درخواستت رو فهمیدم؛ {app_titles.get(app_key, 'برنامه')} باز شد."
+            self.add_message(f"Black GTF: {confirmation}", "bot")
+            self.history.append({"role": "bot", "text": confirmation, "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
+            save_history(self.history)
             return
 
         response, score, suggestions = get_best_response(user_text, self.memory)
