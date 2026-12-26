@@ -17,6 +17,8 @@ android.archs = arm64-v8a
 android.allow_backup = True
 android.private_storage = True
 p4a.bootstrap = sdl2
+# Pin python-for-android to a stable release compatible with the selected NDK.
+p4a.branch = v2024.01.21
 
 [buildozer]
 log_level = 2
