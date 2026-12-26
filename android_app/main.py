@@ -249,7 +249,12 @@ class BlackGTFApp(App):
         self.add_message("assistant", message) if hasattr(self, "chat_log") else None
 
     def open_tool(self, key):
-        self.tool_screen = Screen(name="tool")
+        if "tool" in self.manager.screen_names:
+            self.tool_screen = self.manager.get_screen("tool")
+            self.tool_screen.clear_widgets()
+        else:
+            self.tool_screen = Screen(name="tool")
+            self.manager.add_widget(self.tool_screen)
         self.tool_root = BoxLayout(orientation="vertical", padding=dp(14), spacing=dp(9))
         head = BoxLayout(size_hint_y=None, height=dp(48))
         head.add_widget(self.button("بازگشت به فهرست", lambda: self.go("hub"), 44))
@@ -257,8 +262,6 @@ class BlackGTFApp(App):
         self.tool_root.add_widget(self.label(dict(rps="سنگ، کاغذ، قیچی", guess="حدس عدد", dice="تاس چهار نفره",
             memory="بازی حافظه", pairs="جفت‌پیدا کن", calculator="ماشین حساب", todo="فهرست کارها",
             password="تولید رمز", converter="تبدیل واحد", stopwatch="کرونومتر", notes="دفترچه یادداشت")[key], 19, ACCENT))
-        self.manager.add_widget(self.tool_screen) if "tool" not in self.manager.screen_names else None
-        self.tool_screen.clear_widgets()
         self.tool_screen.add_widget(self.tool_root)
         self.manager.current = "tool"
         getattr(self, "tool_" + key)()
