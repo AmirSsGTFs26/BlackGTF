@@ -1,0 +1,40 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Verify source files
+        shell: pwsh
+        run: |
+          if (!(Test-Path "black_gtf.py")) { throw "black_gtf.py is missing from repository root." }
+          if (!(Test-Path "mini_apps.py")) { throw "mini_apps.py is missing from repository root." }
+      - name: Build EXE
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name BlackGTF --collect-all sklearn --collect-all numpy --add-data "black_gtf_memory.json;." --add-data "black_gtf_history.json;." black_gtf.py
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackGTF-Windows
+          path: dist/BlackGTF/
+          if-no-files-found: error
+          retention-days: 14
