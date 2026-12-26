@@ -53,8 +53,9 @@ def safe_calc(expression):
             raise ValueError("عبارت نامعتبر است")
         if isinstance(node, ast.Constant) and (not isinstance(node.value, (int, float))):
             raise ValueError("فقط عدد مجاز است")
-        if isinstance(node, ast.Pow) and isinstance(node.right, ast.Constant) and abs(node.right.value) > 8:
-            raise ValueError("توان خیلی بزرگ است")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            if not isinstance(node.right, ast.Constant) or not isinstance(node.right.value, (int, float)) or abs(node.right.value) > 8:
+                raise ValueError("توان خیلی بزرگ است")
     result = eval(compile(tree, "<calculator>", "eval"), {"__builtins__": {}}, {})
     if abs(result) > 1e100:
         raise ValueError("نتیجه بیش از حد بزرگ است")
